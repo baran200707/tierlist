@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Tier List Creator</title>
+    <style>
+    /* Основной стиль страницы */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f4f0ff;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    max-width: 900px;
+    margin: 40px auto;
+    background: #ffffff;
+    border-radius: 15px;
+    padding: 30px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Заголовки */
+h1 {
+    text-align: center;
+    color: #6b00ff;
+}
+
+h3 {
+    color: #4b0082;
+    margin-top: 30px;
+}
+
+/* Поля ввода и кнопки */
+input[type="text"], input[type="file"], textarea {
+    width: 100%;
+    padding: 12px 15px;
+    margin-top: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+button {
+    background: #6b00ff;
+    color: #fff;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.3s ease;
+}
+
+button:hover {
+    background: #4b0082;
+}
+
+/* Карточки tier-list */
+.tier-block {
+    background: #f0e6ff;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.list-item {
+    background: #e0d4ff;
+    padding: 8px 12px;
+    margin: 5px 0;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Изображения элементов */
+.item-img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2px solid #d0bfff;
+}
+
+/* Блок загрузки */
+.upload-block {
+    background: #f5ebff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    margin-bottom: 30px;
+}
+
+/* Вывод загруженных изображений */
+#uploadedImages div {
+    display: inline-block;
+    text-align: center;
+    margin: 10px;
+}
+#uploadedImages div p {
+    margin: 5px 0 0 0;
+    font-size: 14px;
+    color: #4b0082;
+}
+
+        
+    </style>
+
+</head>
+<body>
+
+<div class="container">
+    <h1>Tier List Creator</h1>
+
+    <h3>Создать новый список</h3>
+
+    <label>Название списка:</label>
+    <input type="text" id="listName">
+
+    <label>Тиры (через запятую):</label>
+    <input type="text" id="tierNames" placeholder="S,A,B,C,D">
+
+    <button onclick="createTierList()">Создать</button>
+
+    <hr>
+
+    <h3>Все Tier List</h3>
+    <div id="tierLists">
+        {% for name, tiers in tier_lists.items() %}
+        <div class="tier-block">
+            <h4>{{ name }}</h4>
+            {% for tier, items in tiers.items() %}
+            <div class="list-item"><b>{{ tier }}</b>: {{ items }}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+async function createTierList() {
+    const name = document.getElementById('listName').value;
+    const tiers = document.getElementById('tierNames').value.split(',');
+
+    const data = {};
+    tiers.forEach(t => data[t.trim()] = []);
+
+    await fetch('/api/tier_list', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, tiers: data })
+    });
+
+    location.reload();
+}
+</script>
+
+</body>
+</html>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Tier List Creator</title>
+    <style>
+        body { font-family: Arial; background: #f5f5f5; padding: 20px; }
+        .container { width: 800px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; }
+        .item-img { width: 80px; height: 80px; object-fit: cover; border-radius: 10px; }
+        .upload-block { margin-top: 20px; padding: 10px; background: #eee; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Tier List Creator</h1>
+
+    <h3>Загрузить изображение</h3>
+    <div class="upload-block">
+        <input type="file" id="fileInput">
+        <button onclick="uploadFile()">Загрузить</button>
+        <p id="uploadResult"></p>
+    </div>
+
+    <hr>
+
+    <h3>Загруженные файлы:</h3>
+    <div id="uploadedImages"></div>
+
+    <script>
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+
+            let formData = new FormData();
+            formData.append("file", file);
+
+            let res = await fetch("/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            let data = await res.json();
+            if (data.success) {
+                document.getElementById("uploadResult").innerText = "Файл загружен!";
+                showImage(data.filename);
+            }
+        }
+
+        function showImage(filename) {
+            const div = document.getElementById("uploadedImages");
+            div.innerHTML += `
+                <div>
+                    <img src="/uploads/${filename}" class="item-img">
+                    <p>${filename}</p>
+                </div>
+            `;
+        }
+    </script>
+</div>
+
+</body>
+</html>
